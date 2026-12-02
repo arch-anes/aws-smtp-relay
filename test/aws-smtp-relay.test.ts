@@ -21,8 +21,15 @@ describe('AwsSmtpRelayStack', () => {
 
   it('should create Lambda function', () => {
     template.hasResourceProperties('AWS::Lambda::Function', {
-      Runtime: 'nodejs22.x',
+      Runtime: 'nodejs26.x',
+      Handler: 'index.handler',
       Timeout: 30
+    });
+  });
+
+  it('should process one email per invocation', () => {
+    template.hasResourceProperties('AWS::Lambda::EventSourceMapping', {
+      BatchSize: 1
     });
   });
 

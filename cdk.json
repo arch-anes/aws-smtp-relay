@@ -1,5 +1,5 @@
 {
-  "app": "npm install && npm run build && npx ts-node --prefer-ts-exts bin/aws-smtp-relay.ts",
+  "app": "npx ts-node --prefer-ts-exts bin/aws-smtp-relay.ts",
   "watch": {
     "include": [
       "**"
@@ -13,6 +13,7 @@
       "package*.json",
       "yarn.lock",
       "node_modules",
+      "dist",
       "test"
     ]
   },

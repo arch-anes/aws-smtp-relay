@@ -1,8 +1,12 @@
+import * as path from 'node:path';
 import * as cdk from 'aws-cdk-lib';
 import * as s3 from 'aws-cdk-lib/aws-s3';
 import * as lambda from 'aws-cdk-lib/aws-lambda';
+import { NodejsFunction } from 'aws-cdk-lib/aws-lambda-nodejs';
 import * as ses from 'aws-cdk-lib/aws-ses';
 import * as actions from 'aws-cdk-lib/aws-ses-actions';
+import * as sns from 'aws-cdk-lib/aws-sns';
+import * as subscriptions from 'aws-cdk-lib/aws-sns-subscriptions';
 import * as sqs from 'aws-cdk-lib/aws-sqs';
 import * as lambdaEventSources from 'aws-cdk-lib/aws-lambda-event-sources';
 import { Construct } from 'constructs';
@@ -35,10 +39,10 @@ export class AwsSmtpRelayStack extends cdk.Stack {
     });
 
     // Lambda function to forward emails
-    const forwarderFunction = new lambda.Function(this, 'EmailForwarder', {
-      runtime: lambda.Runtime.NODEJS_22_X,
-      handler: 'index.handler',
-      code: lambda.Code.fromAsset('lambda/dist'),
+    const forwarderFunction = new NodejsFunction(this, 'EmailForwarder', {
+      runtime: lambda.Runtime.NODEJS_26_X,
+      entry: path.resolve('lambda/index.ts'),
+      handler: 'handler',
       timeout: cdk.Duration.seconds(30),
       environment: {
         DOMAIN_NAME: props.domainName,
@@ -47,6 +51,10 @@ export class AwsSmtpRelayStack extends cdk.Stack {
         SMTP_PORT: props.smtpPort,
         SMTP_USER: props.smtpUser || '',
         SMTP_PASSWORD: props.smtpPassword || ''
+      },
+      bundling: {
+        externalModules: ['@aws-sdk/*'],
+        sourceMap: true
       }
     });
 
@@ -68,7 +76,10 @@ export class AwsSmtpRelayStack extends cdk.Stack {
       }
     });
 
-    forwarderFunction.addEventSource(new lambdaEventSources.SqsEventSource(emailQueue));
+    // The handler forwards one email per invocation.
+    forwarderFunction.addEventSource(new lambdaEventSources.SqsEventSource(emailQueue, {
+      batchSize: 1
+    }));
 
     // SES receipt rule set
     const ruleSet = new ses.ReceiptRuleSet(this, 'RuleSet', {
@@ -76,11 +87,11 @@ export class AwsSmtpRelayStack extends cdk.Stack {
     });
 
     // SNS topic for SES notifications
-    const emailTopic = new cdk.aws_sns.Topic(this, 'EmailTopic', {
+    const emailTopic = new sns.Topic(this, 'EmailTopic', {
       topicName: `email-relay-${domainSafe}`
     });
 
-    emailTopic.addSubscription(new cdk.aws_sns_subscriptions.SqsSubscription(emailQueue));
+    emailTopic.addSubscription(new subscriptions.SqsSubscription(emailQueue));
 
     // SES receipt rule
     ruleSet.addRule('ForwardRule', {

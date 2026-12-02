@@ -5,7 +5,7 @@ This CDK project receives emails via AWS SES and forwards them to another SMTP s
 ## Architecture
 
 - **S3 Bucket**: Stores incoming emails temporarily
-- **Lambda Function**: Processes and forwards emails to SMTP server
+- **Lambda Function** (Node.js 26): Processes and forwards emails to SMTP server
 - **SES Receipt Rule**: Triggers the workflow when emails arrive
 
 See [ARCHITECTURE.md](ARCHITECTURE.md) for detailed architecture including bidirectional setup (inbound + outbound relay).
@@ -13,9 +13,11 @@ See [ARCHITECTURE.md](ARCHITECTURE.md) for detailed architecture including bidir
 
 ## Setup
 
+Requires Node.js 24 or newer. The Lambda function is bundled and deployed automatically by CDK.
+
 1. **Install dependencies**:
    ```bash
-   npm install
+   npm ci
    ```
 
 2. **Verify your domain in SES**:
@@ -23,7 +25,7 @@ See [ARCHITECTURE.md](ARCHITECTURE.md) for detailed architecture including bidir
    aws ses verify-domain-identity --domain yourdomain.com
    ```
 
-4. **Configure DNS records**:
+3. **Configure DNS records**:
    
    a. **MX record**
 
@@ -37,14 +39,14 @@ See [ARCHITECTURE.md](ARCHITECTURE.md) for detailed architecture including bidir
       ```
       v=spf1 ~all
       ```
-   b. **A record**
+   c. **A record**
       
       Add A ``aws-ses` record indicating the subdomain `aws-ses` exists with a dummy value of:
       ```
       127.0.0.1
       ```
 
-5. **Deploy** (for each domain):
+4. **Deploy** (for each domain):
    ```bash
    npx cdk deploy \
      -c domainName=yourdomain.com \
@@ -75,9 +77,9 @@ See [ARCHITECTURE.md](ARCHITECTURE.md) for detailed architecture including bidir
      -c maxRetries=5
    ```
 
-6. **Activate the rule set**:
+5. **Activate the rule set**:
    ```bash
-   aws ses set-active-receipt-rule-set --rule-set-name email-forwarding-yourdomain-com
+   aws ses set-active-receipt-rule-set --rule-set-name email-forwarding-rules
    ```
 
 ## Multiple Domains
@@ -98,9 +100,10 @@ npx cdk deploy -c domainName=domain2.com -c smtpHost=smtp2.example.com -c smtpPo
 
 ## Commands
 
-* `npm run build`   - compile CDK typescript to js
-* `npm run watch`   - watch for changes and compile
-* `npm run test`    - perform the jest unit tests
-* `npx cdk deploy`  - deploy this stack (Lambda code bundled automatically)
-* `npx cdk diff`    - compare deployed stack with current state
-* `npx cdk synth`   - emits the synthesized CloudFormation template
+* `npm run build`      - compile the CDK app and type-check the Lambda workspace
+* `npm run typecheck`  - type-check everything without emitting files
+* `npm run watch`      - watch for changes and compile
+* `npm test`           - run the CDK and Lambda Jest suites
+* `npx cdk deploy`     - deploy this stack (Lambda code is bundled automatically)
+* `npx cdk diff`       - compare deployed stack with current state
+* `npx cdk synth`      - emit the synthesized CloudFormation template

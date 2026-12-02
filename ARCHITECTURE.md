@@ -51,7 +51,7 @@ graph TB
 | **S3 Bucket** | Temporary email storage | 30-day lifecycle, encrypted |
 | **SNS Topic** | Event notification | Decouples SES from processing |
 | **SQS Queue** | Message buffering | Configurable retry delay |
-| **Lambda Function** | Email forwarding | Retrieves from S3, sends via SMTP |
+| **Lambda Function** | Email forwarding | Node.js 26, retrieves from S3, sends via SMTP |
 | **Dead Letter Queue** | Failed message storage | 14-day retention |
 
 ### Outbound Components
