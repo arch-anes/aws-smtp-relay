@@ -22,6 +22,7 @@ describe('AwsSmtpRelayStack', () => {
   it('should create Lambda function', () => {
     template.hasResourceProperties('AWS::Lambda::Function', {
       Runtime: 'nodejs26.x',
+      Architectures: ['arm64'],
       Handler: 'index.handler',
       Timeout: 30
     });

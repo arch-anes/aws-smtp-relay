@@ -41,6 +41,7 @@ export class AwsSmtpRelayStack extends cdk.Stack {
     // Lambda function to forward emails
     const forwarderFunction = new NodejsFunction(this, 'EmailForwarder', {
       runtime: lambda.Runtime.NODEJS_26_X,
+      architecture: lambda.Architecture.ARM_64,
       entry: path.resolve('lambda/index.ts'),
       handler: 'handler',
       timeout: cdk.Duration.seconds(30),
